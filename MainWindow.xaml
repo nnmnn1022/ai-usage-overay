@@ -1,0 +1,11 @@
+<Window x:Class="ai_usage_overlay.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="Usage Float" Width="700" Height="24" Top="0"
+        WindowStartupLocation="Manual"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False">
+    <!-- Composition control renders into WPF visual tree, so page alpha blends with desktop. -->
+    <wv2:WebView2CompositionControl x:Name="Browser" DefaultBackgroundColor="Transparent" />
+</Window>

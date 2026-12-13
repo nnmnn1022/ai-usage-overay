@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<style>
+:root{--a:.85;--bg:rgba(10,12,16,var(--a));--line:rgba(255,255,255,.16);--text:#fff;--hover:rgba(255,255,255,.14)}
+:root[data-theme=light]{--bg:rgba(255,255,255,var(--a));--line:rgba(0,0,0,.12);--text:#000;--hover:rgba(0,0,0,.08)}
+html,body{margin:0;background:transparent;overflow:hidden}
+.bar{width:max-content;min-height:24px;display:flex;align-items:center;gap:12px;padding:3px 4px 4px 12px;box-sizing:border-box;border:1px solid var(--line);border-top:0;border-radius:0 0 9px 9px;background:var(--bg);color:var(--text);font:600 11px "Segoe UI",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums;cursor:move;user-select:none}
+.n{font-weight:800}.k,.t,.s{opacity:.8;font-weight:600}.k{width:18px}.v{text-align:right;min-width:26px}.t{margin-left:5px;font-size:10px}.s{font-size:10px}
+.p{display:flex;align-items:center;gap:8px}.rows{display:grid;grid-template-columns:auto auto auto;line-height:14px}
+.sep{width:1px;align-self:stretch;margin:3px 0;opacity:.35;background:currentColor}
+.actions{display:flex;gap:1px}
+.ic{min-width:18px;height:18px;border:0;border-radius:5px;background:transparent;color:inherit;opacity:.8;font:inherit;font-size:11px;padding:0 3px;cursor:pointer}.ic:hover{opacity:1;background:var(--hover)}
+</style></head>
+<body><div class="bar" id="bar"><span id="usage" style="display:contents"><span class="s">조회 중…</span></span><span class="sep"></span><span class="actions"><button class="ic" id="alphaBtn" title="투명도"></button><button class="ic" id="themeBtn" title="밝게/어둡게">◐</button><button class="ic" id="refresh" title="새로고침">↻</button><button class="ic" id="closeBtn" title="트레이로 숨기기">×</button></span></div>
+<script>
+const post=m=>chrome.webview.postMessage(m),$=s=>document.querySelector(s),root=document.documentElement;
+const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+const ALPHAS=[.95,.85,.65];
+let alpha=Number(store.get('alpha'))||.85;
+const applyAlpha=()=>{root.style.setProperty('--a',alpha);$('#alphaBtn').textContent=Math.round(alpha*100)};
+root.dataset.theme=store.get('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
+applyAlpha();
+// WebView2CompositionControl delivers each click twice; drop the duplicate.
+let lastClick=-1e9;document.addEventListener('click',e=>{if(e.timeStamp-lastClick<300)e.stopImmediatePropagation();else lastClick=e.timeStamp},true);
+$('#alphaBtn').onclick=()=>{alpha=ALPHAS[(ALPHAS.indexOf(alpha)+1)%ALPHAS.length];store.set('alpha',alpha);applyAlpha()};
+$('#themeBtn').onclick=()=>{root.dataset.theme=root.dataset.theme==='light'?'dark':'light';store.set('theme',root.dataset.theme)};
+$('#closeBtn').onclick=()=>post('close');$('#refresh').onclick=()=>post('refresh');
+$('#bar').addEventListener('pointerdown',e=>{if(!e.target.closest('button'))post('drag')});
+const sendSize=()=>post({type:'size',width:Math.ceil($('#bar').getBoundingClientRect().width),height:Math.ceil($('#bar').getBoundingClientRect().height)});
+const pad=n=>String(n).padStart(2,'0');
+const fmt=(iso,withDate)=>{const d=new Date(iso),t=`${pad(d.getHours())}:${pad(d.getMinutes())}`;return withDate?`${d.getMonth()+1}/${d.getDate()} ${t}`:t};
+const el=(cls,text)=>{const s=document.createElement('span');if(cls)s.className=cls;s.textContent=text;return s};
+chrome.webview.addEventListener('message',e=>{
+  const parts=[];
+  e.data.providers.forEach((p,i)=>{
+    if(i)parts.push(el('sep',''));
+    const block=el('p','');block.append(el('n',p.name));
+    if(!p.windows.length)block.append(el('s',p.status));
+    else{
+      const rows=el('rows','');
+      for(const w of p.windows)rows.append(el('k',w.label),el('n v',`${Math.round(w.usedPercent)}%`),el('t',w.resetsAt?fmt(w.resetsAt,w.label!=='5H'):''));
+      block.append(rows);
+    }
+    parts.push(block);
+  });
+  $('#usage').replaceChildren(...parts);
+  sendSize();
+});
+sendSize();post('refresh');
+</script></body></html>
